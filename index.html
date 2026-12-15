@@ -209,17 +209,17 @@ td input{min-height:38px;padding:6px 8px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const DEF={ver:4,
+const DEF={ver:5,
  mod:{
-  trad:{pMin:100000,pMax:160000,invMax:190000,bruta:7.8,brutaOpt:8.2,neta:6.2,cfPre:250,cfPost:150,coc:3.5,rt:10,desc:12,gestion:0,mant:5,vacio:5,red:50},
-  hab:{pMin:120000,pMax:175000,invMax:215000,bruta:10,brutaOpt:10,neta:7.2,cfPre:450,cfPost:200,coc:5.5,rt:12.5,desc:12,gestion:12,mant:7,vacio:8,red:0}},
+  trad:{pMax:300000,invMax:350000,bruta:7.8,brutaOpt:8.2,neta:6.2,cfPre:250,cfPost:150,coc:3.5,rt:10,desc:12,gestion:0,mant:5,vacio:5,red:50},
+  hab:{pMax:300000,invMax:350000,bruta:10,brutaOpt:10,neta:7.2,cfPre:450,cfPost:200,coc:5.5,rt:12.5,desc:12,gestion:12,mant:7,vacio:8,red:0}},
  sup:{itp:8,gastosEsc:2600,ltv:80,interes:2.8,plazo:20,irpf:37,amort:3,constr:60,tolAlq:15,negMax:10},
  com:{fijo:3000,iva:21,tramos:[[7,3600,0],[8,4800,0]]},
  barrios:[["Centro",3100,13],["Universidad",2800,12.5],["Romareda / Casablanca",2900,12],["Casco Histórico",2300,12],["Actur - Rey Fernando",2500,11.5],["Almozara",2150,11],["El Rabal",1950,10.5],["San José",1900,10.5],["Las Fuentes",1750,10.5],["Delicias",1750,10.5],["Torrero - La Paz",1850,10.5],["Oliver - Valdefierro",1600,9.5],["Miralbueno",2300,11],["Santa Isabel",1700,9.5],["Valdespartera / Rosales",2300,10.5],["Otro",2200,11]]
 };
 const MODN={trad:"Alquiler tradicional",hab:"Alquiler por habitaciones"};
-const KL={precio:["Precio de compra","precio de cierre dentro del rango objetivo"],inv:["Inversión total","llave en mano: precio, ITP, escritura, reforma, mobiliario y honorarios PSI"],bruta:["Rentabilidad bruta","renta anual / inversión total"],neta:["Rentabilidad neta","renta menos gastos / inversión total"],cfPre:["Cashflow antes de impuestos","renta − gastos − cuota de la hipoteca de estrés"],cfPost:["Cashflow después de impuestos","tras IRPF, entre los dos"],coc:["ROCE después de impuestos","cash-on-cash: cashflow tras IRPF / capital propio"],rt:["ROCE con amortización","(cashflow tras IRPF + deuda amortizada) / capital propio"],desc:["Descuento sobre mercado","precio €/m² frente al valor de mercado"]};
-const MKL=[["pMin","Precio compra mínimo (€)",1000],["pMax","Precio compra máximo (€)",1000],["invMax","Inversión total máxima (€)",1000],["bruta","Rentabilidad bruta mínima (%)",0.1],["neta","Rentabilidad neta mínima (%)",0.1],["cfPre","Cashflow antes de impuestos mínimo (€/mes)",10],["cfPost","Cashflow después de impuestos mínimo (€/mes)",10],["coc","ROCE después de impuestos mínimo (%)",0.1],["red","Reducción IRPF contratos nuevos (%)",5]];
+const KL={precio:["Precio de compra","precio de cierre, sin mínimo: cuanto más barato, mejor"],inv:["Inversión total","llave en mano: precio, ITP, escritura, reforma, mobiliario y honorarios PSI"],bruta:["Rentabilidad bruta","renta anual / inversión total"],neta:["Rentabilidad neta","renta menos gastos / inversión total"],cfPre:["Cashflow antes de impuestos","renta − gastos − cuota de la hipoteca de estrés"],cfPost:["Cashflow después de impuestos","tras IRPF, entre los dos"],coc:["ROCE después de impuestos","cash-on-cash: cashflow tras IRPF / capital propio"],rt:["ROCE con amortización","(cashflow tras IRPF + deuda amortizada) / capital propio"],desc:["Descuento sobre mercado","precio €/m² frente al valor de mercado"]};
+const MKL=[["pMax","Precio compra máximo (€)",1000],["invMax","Inversión total máxima (€)",1000],["bruta","Rentabilidad bruta mínima (%)",0.1],["neta","Rentabilidad neta mínima (%)",0.1],["cfPre","Cashflow antes de impuestos mínimo (€/mes)",10],["cfPost","Cashflow después de impuestos mínimo (€/mes)",10],["coc","ROCE después de impuestos mínimo (%)",0.1],["red","Reducción IRPF contratos nuevos (%)",5]];
 const SUPL={ltv:"Hipoteca de estrés: % financiado",interes:"Hipoteca de estrés: interés (%)",plazo:"Hipoteca de estrés: plazo (años)",itp:"ITP Aragón (%)",gastosEsc:"Gastos de escritura y registro (€)",irpf:"Tramo marginal IRPF (%)",amort:"Amortización deducible (%)",constr:"% construcción por defecto",tolAlq:"Tolerancia alquiler sobre barrio (%)",negMax:"Negociación máxima para “Negociar” (%)"};
 const COML={fijo:"Honorarios de Raúl (€, sin IVA)"};
 const FASES=["Nueva","En análisis","Visitada","Oferta enviada","Comprada","Descartada"];
@@ -231,8 +231,9 @@ const pct=n=>isFinite(n)?n.toLocaleString("es-ES",{maximumFractionDigits:1})+" %
 const dec=n=>String(n).replace(".",",");
 const clone=o=>JSON.parse(JSON.stringify(o));
 const has=v=>v!==""&&v!=null;
-const merge=c=>{if(!c||c.ver!==4)return{...clone(DEF),barrios:c?.barrios?.length?c.barrios:clone(DEF.barrios)};
- return{ver:4,mod:{trad:{...DEF.mod.trad,...(c.mod?.trad||{})},hab:{...DEF.mod.hab,...(c.mod?.hab||{})}},sup:{...DEF.sup,...(c.sup||{})},com:{...DEF.com,...(c.com||{}),tramos:c.com?.tramos||clone(DEF.com.tramos)},barrios:c.barrios?.length?c.barrios:clone(DEF.barrios)}};
+const merge=c=>{if(!c||(c.ver!==4&&c.ver!==5))return{...clone(DEF),barrios:c?.barrios?.length?c.barrios:clone(DEF.barrios)};
+ const st=m=>{const o={...DEF.mod[m],...(c.mod?.[m]||{}),...(c.ver===4?{pMax:DEF.mod[m].pMax,invMax:DEF.mod[m].invMax}:{})};delete o.pMin;return o};
+ return{ver:5,mod:{trad:st("trad"),hab:st("hab")},sup:{...DEF.sup,...(c.sup||{})},com:{...DEF.com,...(c.com||{}),tramos:c.com?.tramos||clone(DEF.com.tramos)},barrios:c.barrios?.length?c.barrios:clone(DEF.barrios)}};
 let crit=clone(DEF),opps=[],editId=null,db=null,canCrit=true,filtro="Activas";
 const modo=o=>o.modo==="hab"?"hab":"trad";
 
@@ -275,14 +276,14 @@ function core(o,c,fee,fin,pOver){
   coc:propios>0&&renta?cfA/propios*100:NaN,rt:propios>0&&renta?(cfA+cap1)/propios*100:NaN,
   desc:m2?(1-pm2/mkt)*100:NaN,alqm2:m2?n("alquiler")/m2:NaN,intTot:am.ys.reduce((s,y)=>s+y.int,0)}}
 function checks(r){const M=r.M;
- return[["precio",r.precio>=M.pMin&&r.precio<=M.pMax,eur(M.pMin)+" – "+eur(M.pMax)],["inv",r.inv<=M.invMax,"máx. "+eur(M.invMax)],
+ return[["precio",r.precio<=M.pMax,"máx. "+eur(M.pMax)],["inv",r.inv<=M.invMax,"máx. "+eur(M.invMax)],
  ["bruta",r.bruta>=M.bruta,"mín. "+pct(M.bruta)],["neta",r.neta>=M.neta,"mín. "+pct(M.neta)],
  ["cfPre",r.cfPre>=M.cfPre,"mín. "+eur(M.cfPre)+"/mes"],["cfPost",r.cfPost>=M.cfPost,"mín. "+eur(M.cfPost)+"/mes"],
  ["coc",r.coc>=M.coc,"mín. "+pct(M.coc)]]
  .map(([k,ok,t])=>({k,ok,t,v:r[k],pend:!isFinite(r[k])}))}
 const passAll=cs=>cs.every(x=>x.pend||x.ok);
 function maxPrice(o,c,fee){const M=c.mod[modo(o)],f=stressFin(c),ok=p=>passAll(checks(core(o,c,fee,f,p)));
- if(!ok(M.pMin))return NaN;if(ok(M.pMax))return M.pMax;let lo=M.pMin,hi=M.pMax;
+ const P0=10000;if(!ok(P0))return NaN;if(ok(M.pMax))return M.pMax;let lo=P0,hi=M.pMax;
  for(let i=0;i<40;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m}return Math.floor(lo/100)*100}
 function calc(o,c=crit){
  const C=c.com,S=c.sup,f=stressFin(c);
@@ -295,9 +296,9 @@ function calc(o,c=crit){
  if(isFinite(r.alqm2)&&r.alqm2>r.ref[2]*(1+S.tolAlq/100)&&r.modo==="trad")r.warns.push("El alquiler ("+r.alqm2.toFixed(1).replace(".",",")+" €/m²) está muy por encima de la referencia del barrio ("+dec(r.ref[2])+" €/m²). Confírmalo con comparables.");
  if(o.situacion==="Ocupado sin título")r.warns.push("Ocupado sin título: riesgo legal y plazos inciertos.");
  if(r.modo==="hab"&&!has(o.redIrpf))r.warns.push("Por habitaciones: los contratos nuevos se calculan sin reducción en el IRPF (decreto de 2026). Si el piso viene con contratos en vigor que conservan la reducción, ponedla en la ficha.");
- if(r.precio&&r.precio<M.pMin)r.warns.push("El precio está por debajo del rango objetivo ("+eur(M.pMin)+"): revisad calidad del edificio, zona y liquidez de reventa.");
+ 
  const okAll=passAll(r.chk);
- r.ver=!r.precio||!r.renta?["Faltan datos",""]:okAll?["Visitar","g"]:r.precio<M.pMin&&passAll(r.chk.filter(x=>x.k!=="precio"))?["Revisar","a"]:isFinite(r.pMax)&&r.pMax<r.precio&&(r.precio-r.pMax)/r.precio*100<=S.negMax?["Negociar","a"]:["Descartar","r"];
+ r.ver=!r.precio||!r.renta?["Faltan datos",""]:okAll?["Visitar","g"]:isFinite(r.pMax)&&r.pMax<r.precio&&(r.precio-r.pMax)/r.precio*100<=S.negMax?["Negociar","a"]:["Descartar","r"];
  r.rank=(r.ver[1]==="g"?3e6:r.ver[1]==="a"?2e6:r.ver[1]==="r"?1e6:0)+(isFinite(r.margen)?r.margen*100:-9e5);
  return r}
 function readForm(){const o={};for(const f of FIELDS){const e=$(f);o[f]=e.type==="checkbox"?e.checked:e.value.trim()}return o}
@@ -311,9 +312,9 @@ function meter(x,r){const M=r.M,[lb,ds]=KL[x.k];
  
  return`<div class="met"><b>${lb}</b><span class="v ${s}">${x.ok?"✓":"✗"} ${fmtK(x.k,x.v)}</span><div class="bar ${s}"><i style="width:${w}%"></i></div><small>${ds} · ${x.t}</small></div>`}
 function negBox(r){if(!r.precio||!r.renta)return"";const M=r.M;
- if(!isFinite(r.pMax))return`<div class="neg"><p>Precio máximo que cumple todo el mandato</p><strong>Ninguno</strong><p>Ni a ${eur(M.pMin)} (mínimo del rango) se cumplen los KPIs: el alquiler o los gastos no dan para este piso.</p></div>`;
+ if(!isFinite(r.pMax))return`<div class="neg"><p>Precio máximo que cumple todo el mandato</p><strong>Ninguno</strong><p>Ni comprando muy barato se cumplen los KPIs: el alquiler o los gastos no dan para este piso.</p></div>`;
  const d=r.precio-r.pMax;
- return`<div class="neg"><p>Precio máximo que cumple todo el mandato</p><strong>${eur(r.pMax)}</strong><p>${d>0?"Hay que negociar "+eur(d)+" ("+pct(-d/r.precio*100)+" sobre "+eur(r.precio)+").":"El precio actual cumple, con "+eur(-d)+" de margen"+(r.pMax===M.pMax?" (hasta el máximo del rango)":"")+"."}</p></div>`}
+ return`<div class="neg"><p>Precio máximo que cumple todo el mandato</p><strong>${eur(r.pMax)}</strong><p>${d>0?"Hay que negociar "+eur(d)+" ("+pct(-d/r.precio*100)+" sobre "+eur(r.precio)+").":"El precio actual cumple, con "+eur(-d)+" de margen"+(r.pMax===M.pMax?" (hasta el precio máximo de Criterios)":"")+"."}</p></div>`}
 function ownBox(r){if(!r.precio||!r.renta)return"";const R=r.real,h=v=>eur(v/2);
  const fin=R.deuda?`hipoteca de ${eur(R.deuda)} (${pct(R.fin.ltv)}) al ${pct(R.fin.tasa)} a ${R.fin.anos} años`:"compra al contado";
  return`<div class="own"><h3>Para Jorge y Pablo (50 % cada uno)</h3><p class="note" style="margin:0">${r.realDiff?"Con vuestra financiación real: ":"Con la hipoteca de referencia: "}${fin}</p><div class="kv">
@@ -355,7 +356,7 @@ function hipoteca(){const o=readForm(),r=calc(o).real;
 function refresh(){sheet();if($("v-hipoteca").classList.contains("on"))hipoteca()}
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
 function resumen(o){const r=calc(o),fail=r.chk.filter(x=>!x.pend&&!x.ok).map(x=>KL[x.k][0].toLowerCase());
- return[`${o.titulo||"Sin título"} (${o.barrio}) · ${MODN[r.modo]}`,`${r.ver[0]} · ${r.nOk}/${r.nEval} KPIs del mandato`+(fail.length?" (no cumple: "+fail.join(", ")+")":""),`Precio ${eur(r.precio)} · ${o.m2||"?"} m² · ${o.hab||"?"} hab. · descuento ${pct(r.desc)}`,`Inversión total ${eur(r.inv)} · capital propio ${eur(r.propios/2)} cada uno`,`Ingresos ${eur(+o.alquiler)}/mes · bruta ${pct(r.bruta)} · neta ${pct(r.neta)}`,`Cashflow ${eur(r.cfPre)}/mes antes de impuestos · ${eur(r.cfPost)}/mes después`,`ROCE después de impuestos ${pct(r.coc)}`,isFinite(r.pMax)?`Precio máximo que cumple el mandato ${eur(r.pMax)}`:"Ningún precio del rango cumple el mandato",`Honorarios PSI ${eur(r.fee)} + IVA (a éxito)`,o.enlace||"",o.notas?"Notas: "+o.notas:""].filter(Boolean).join("\n")}
+ return[`${o.titulo||"Sin título"} (${o.barrio}) · ${MODN[r.modo]}`,`${r.ver[0]} · ${r.nOk}/${r.nEval} KPIs del mandato`+(fail.length?" (no cumple: "+fail.join(", ")+")":""),`Precio ${eur(r.precio)} · ${o.m2||"?"} m² · ${o.hab||"?"} hab. · descuento ${pct(r.desc)}`,`Inversión total ${eur(r.inv)} · capital propio ${eur(r.propios/2)} cada uno`,`Ingresos ${eur(+o.alquiler)}/mes · bruta ${pct(r.bruta)} · neta ${pct(r.neta)}`,`Cashflow ${eur(r.cfPre)}/mes antes de impuestos · ${eur(r.cfPost)}/mes después`,`ROCE después de impuestos ${pct(r.coc)}`,isFinite(r.pMax)?`Precio máximo que cumple el mandato ${eur(r.pMax)}`:"Ningún precio cumple el mandato",`Honorarios PSI ${eur(r.fee)} + IVA (a éxito)`,o.enlace||"",o.notas?"Notas: "+o.notas:""].filter(Boolean).join("\n")}
 function informe(o){const r=calc(o),R=r.real,logo=document.querySelector(".brand svg").outerHTML.replace('aria-hidden="true"','width="56" height="56"');
  const row=(a,b)=>`<tr><td>${a}</td><td style="text-align:right">${b}</td></tr>`;
  return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe ${esc(o.titulo)}</title><style>body{font:15px/1.5 Arial,sans-serif;color:#13242e;max-width:760px;margin:32px auto;padding:0 20px}header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #a8551b;padding-bottom:12px}h1{margin:0;font-size:26px}h2{font-size:17px;margin:22px 0 6px}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ddd}.big{font-size:44px;font-weight:800}.g{color:#0f7b45}.a{color:#b26b00}.r{color:#c0262d}.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}small{color:#4d5f68}</style></head><body>
