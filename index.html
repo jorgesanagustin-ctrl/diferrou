@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment DiFerrou</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a property scout and an investment committee; calm, exact
+   IDEA a cadastral survey sheet: each property is a plot read against fixed benchmarks
+   PICTURE the live verdict sheet: big score, verdict stamp, every ratio as a meter against its threshold, and the price to negotiate
+   COLOUR land #fbfbf2, ink #13242e, sea #bfe3ee panels, contour brown rules, magenta accent; green/amber/red only for verdicts
+   TYPE Overpass 800 + Overpass
+   LAYOUT laptop: form left, sticky verdict sheet right; phone: title, slim sticky score bar, form, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f0f2);--mut:light-dark(#4d5f68,#9fb3bb);--sea:light-dark(#bfe3ee,#16313d);--pan:light-dark(#ffffff,#122631);--line:light-dark(#d9cfb8,#2c4450);--brown:light-dark(#a8551b,#d9874c);--mag:light-dark(#d6127e,#ff5fb0);--ok:light-dark(#0f7b45,#3fcf86);--mid:light-dark(#b26b00,#f0b03a);--bad:light-dark(#c0262d,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);padding:16px max(4vw,16px) 0;border-bottom:3px solid var(--brown)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;max-width:1240px;margin:auto}
+.brand{display:flex;align-items:center;gap:14px}.brand svg{width:56px;height:56px;flex:none}
+h1{font-weight:800;font-size:clamp(26px,4vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h1 span{font-weight:400}
+.sub{color:var(--mut);margin:2px 0 0}
+nav{display:flex;gap:4px;max-width:1240px;margin:12px auto 0;overflow-x:auto}
+nav a{flex:none;padding:10px 16px;color:var(--ink);text-decoration:none;font-weight:600;border-radius:8px 8px 0 0}
+nav a[aria-current=page]{background:var(--bg);box-shadow:0 -2px 0 var(--mag) inset}
+main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 60px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.sheet{position:sticky;top:12px}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--pan);padding:14px 16px 16px;margin:0 0 16px}
+legend{font-weight:800;padding:0 6px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+label.w{grid-column:1/-1}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input::placeholder{color:color-mix(in srgb,var(--mut) 75%,transparent)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,nav a:focus-visible{outline:3px solid var(--mag);outline-offset:1px}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.chk input{width:22px;min-height:22px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button:hover{border-color:var(--mag)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:18px}
+.score{display:flex;align-items:center;gap:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.num{font-weight:800;font-size:clamp(56px,8vw,76px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stamp{display:inline-block;font-weight:800;padding:6px 12px;border:2px solid currentColor;border-radius:6px;transform:rotate(-2deg)}
+.g{color:var(--ok)}.a{color:var(--mid)}.r{color:var(--bad)}
+.met{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.met b{font-weight:600}.met .v{font-weight:800;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:8px;background:var(--sea);border-radius:4px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:currentColor;transition:width .3s}
+.met small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.neg{margin-top:14px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--mag) 9%,var(--pan));border:1px solid color-mix(in srgb,var(--mag) 35%,transparent)}
+.neg strong{font-size:22px;white-space:nowrap}.neg p{margin:2px 0;font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:14px}
+.kv div{background:var(--bg);border-radius:8px;padding:8px 10px}.kv span{display:block;font-size:13px;color:var(--mut)}.kv strong{white-space:nowrap}
+.warn{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--mid);background:color-mix(in srgb,var(--mid) 12%,transparent);font-size:14px}
+.mbar{display:none}
+.list{display:grid;gap:12px}
+.opp{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px}
+.opp .sc{font-weight:800;font-size:34px;text-align:center;line-height:1}
+.opp h3{margin:0;font-size:18px}.opp p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.pill{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sea);color:var(--ink);white-space:nowrap}
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.filt button{min-height:38px;padding:0 12px;font-weight:600}.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tots{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:18px}
+.tots div{border-top:3px solid var(--brown);padding-top:6px}.tots strong{display:block;font-size:28px;font-weight:800}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th.n,td.n{text-align:right;white-space:nowrap}
+td input{min-height:38px;padding:6px 8px}
+.note{font-size:13px;color:var(--mut)}
+.empty{padding:36px;text-align:center;border:2px dashed var(--line);border-radius:12px;color:var(--mut)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.yb{display:grid;grid-template-columns:3.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.yb .t{height:14px;background:var(--sea);border-radius:3px;overflow:hidden;display:flex}.yb .t i{background:var(--ink)}.yb .t b{background:var(--mag)}
+.own{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--sea)}
+.own h3{margin:0 0 6px;font-size:16px}
+.own .kv{margin-top:6px}.own .kv div{background:var(--pan)}
+.com{margin-top:14px;padding:12px 14px;border-radius:10px;border:2px solid currentColor;display:flex;gap:14px;align-items:center;background:color-mix(in srgb,currentColor 7%,var(--pan))}.com>div{color:var(--ink)}.pig{width:104px;height:90px;flex:none}
+.com strong{font-size:22px;white-space:nowrap}.com p{margin:2px 0;font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+@media(max-width:900px){.grid,.hgrid{grid-template-columns:minmax(0,1fr)}.sheet{position:static}.mbar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:0 0 10px 10px;margin:-22px 0 16px;font-weight:800}}
+@media(max-width:600px){.opp{grid-template-columns:56px minmax(0,1fr)}.opp .acts{grid-column:1/-1}table{font-size:13px}.brand svg{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div class="brand">
+   <svg viewBox="0 0 64 64" aria-hidden="true" style="color:var(--ink)"><polyline points="10,25 32,9 54,25" fill="none" stroke="#d6127e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 31.5V50.5H21a9.5 9.5 0 0 0 0-19Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M38 52V31.5h13M38 41.5h10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div><h1><span>Investment</span> DiFerrou</h1><p class="sub">Alquiler tradicional o por habitaciones en Zaragoza · compra personal 50 % Jorge, 50 % Pablo</p></div>
+  </div>
+  <p class="sub"><span id="sync">Conectando…</span> <button type="button" id="salir" hidden>Salir</button></p>
+ </div>
+ <nav>
+  <a href="#nueva" id="t-nueva">Ficha</a>
+  <a href="#hipoteca" id="t-hipoteca">Hipoteca</a>
+  <a href="#cartera" id="t-cartera">Cartera</a>
+  <a href="#criterios" id="t-criterios">Criterios</a>
+ </nav>
+</header>
+<main>
+<section class="view" id="v-nueva">
+ <div class="mbar"><span id="m-v">—</span><span id="m-s">0/100</span></div>
+ <div class="grid">
+ <form id="frm" autocomplete="off">
+  <fieldset><legend>El inmueble</legend><div class="f">
+   <label class="w">Modalidad<select id="modo"><option value="trad">Alquiler tradicional (estabilidad, baja gestión)</option><option value="hab">Alquiler por habitaciones (3–4 dorm., gestión delegada)</option></select></label>
+   <label class="w">Título<input id="titulo" required placeholder="Ej.: 3 hab. con ascensor junto a Vía Universitas"></label>
+   <label>Barrio<select id="barrio"></select></label>
+   <label>Dirección<input id="direccion"></label>
+   <label>Superficie (m²)<input id="m2" type="number" inputmode="decimal" min="0"></label>
+   <label>Valor de mercado (€/m²)<input id="vm2" type="number" inputmode="decimal" min="0" placeholder="Vacío: referencia del barrio"></label>
+   <label>Habitaciones<input id="hab" type="number" min="0"></label>
+   <label>Baños<input id="banos" type="number" min="0"></label>
+   <label>Planta<input id="planta"></label>
+   <label>Estado<select id="estado"><option>Para entrar a vivir</option><option>Reforma ligera</option><option>Reforma integral</option></select></label>
+   <label>Situación<select id="situacion"><option>Libre</option><option>Alquilado</option><option>Ocupado sin título</option></select></label>
+   <label class="chk"><input type="checkbox" id="ascensor"> Ascensor</label>
+   <label class="w">Enlace del anuncio<input id="enlace" type="url" placeholder="https://"></label>
+   <label>Fuente<select id="fuente"><option>Portal (Idealista, Fotocasa…)</option><option>Agencia</option><option>Particular</option><option>Banco / servicer</option><option>Subasta</option><option>Off-market</option></select></label>
+   <label>Contacto vendedor<input id="contacto"></label>
+  </div></fieldset>
+  <fieldset><legend>Compra</legend><div class="f">
+   <label>Precio pedido (€)<input id="pedido" type="number" inputmode="decimal" min="0"></label>
+   <label>Precio de cierre (€)<input id="oferta" type="number" inputmode="decimal" min="0" placeholder="Vacío: el pedido"></label>
+   <label>Notaría (€)<input id="notaria" type="number" inputmode="decimal" min="0" placeholder="Vacío: estimado"></label>
+   <label>Registro (€)<input id="registro" type="number" inputmode="decimal" min="0" placeholder="Vacío: estimado"></label>
+   <label>Comisión agencia (€)<input id="agencia" type="number" inputmode="decimal" min="0"></label>
+   <label>Otros gastos de compra (€)<input id="otros" type="number" inputmode="decimal" min="0"></label>
+   <label>Reforma (€)<input id="reforma" type="number" inputmode="decimal" min="0"></label>
+   <label>Mobiliario (€)<input id="mobiliario" type="number" inputmode="decimal" min="0"></label>
+   <label>% construcción (catastro)<input id="constr" type="number" min="0" max="100" placeholder="Vacío: 60 %"></label>
+  </div><p class="hint" id="h-compra">El ITP y los honorarios de Raúl se calculan solos. Si dejas notaría y registro vacíos se usan 2.600 € para todos los gastos de escritura y registro. El % de construcción sale del recibo del IBI (valor de construcción / valor catastral) y fija la amortización deducible.</p></fieldset>
+  <fieldset><legend>Alquiler y gastos anuales</legend><div class="f">
+   <label><span id="lab-alq">Alquiler (€/mes)</span><input id="alquiler" type="number" inputmode="decimal" min="0"></label>
+   <label>Reducción IRPF (%)<input id="redIrpf" type="number" step="5" min="0" max="100"></label>
+   <label>Suministros a vuestro cargo (€/mes)<input id="suministros" type="number" inputmode="decimal" min="0" placeholder="Luz, agua, internet"></label>
+   <label>Gestión del alquiler (% renta)<input id="gestion" type="number" step="0.5" min="0" max="50"></label>
+   <label>Comunidad (€/mes)<input id="comunidad" type="number" inputmode="decimal" min="0"></label>
+   <label>IBI (€/año)<input id="ibi" type="number" inputmode="decimal" min="0"></label>
+   <label>Seguro hogar (€/año)<input id="segHogar" type="number" inputmode="decimal" min="0"></label>
+   <label>Seguro vida hipoteca (€/año)<input id="segVida" type="number" inputmode="decimal" min="0"></label>
+   <label>Seguro de impago (€/año)<input id="segImpago" type="number" inputmode="decimal" min="0"></label>
+   <label>Mantenimiento (€/año)<input id="mantenimiento" type="number" inputmode="decimal" min="0" placeholder="Vacío: % de Criterios"></label>
+   <label>Vacíos e imprevistos (€/año)<input id="vacantes" type="number" inputmode="decimal" min="0" placeholder="Vacío: % de Criterios"></label>
+  </div></fieldset>
+  <fieldset><legend>Vuestra financiación real (opcional)</legend><div class="f">
+   <label class="chk w"><input type="checkbox" id="financia"> Con hipoteca</label>
+   <label>% financiado s/ compra<input id="ltv" type="number" min="0" max="100"></label>
+   <label>Interés anual (%)<input id="interes" type="number" step="0.05" min="0"></label>
+   <label>Plazo (años)<input id="plazo" type="number" min="1" max="40"></label>
+  </div><p class="hint" id="h-fin">Los KPIs del mandato se calculan siempre con la hipoteca de estrés de Criterios. Aquí podéis poner la oferta real del banco para ver vuestros números en “Para Jorge y Pablo” y en Hipoteca. Vacío: la de referencia.</p></fieldset>
+  <fieldset><legend>Seguimiento</legend><div class="f">
+   <label>Fase<select id="fase"></select></label>
+   <label class="w">Notas de Raúl (puntos fuertes, riesgos, visita)<textarea id="notas"></textarea></label>
+  </div></fieldset>
+  <div class="acts"><button class="pri" type="submit">Guardar ficha</button><button type="button" id="limpiar">Ficha nueva</button><button type="button" id="copiar">Copiar resumen</button><button type="button" id="informe">Descargar informe</button><span class="note" id="editando"></span></div>
+ </form>
+ <aside class="sheet card" id="sheet" aria-live="polite"></aside>
+ </div>
+</section>
+
+<section class="view" id="v-hipoteca">
+ <div class="hgrid">
+  <div class="card" id="hres"></div>
+  <div class="card"><h2 style="margin:0 0 4px;font-size:20px">Cuota anual: intereses y capital</h2><p class="note" style="margin:0 0 10px"><b style="color:var(--mag)">■</b> intereses · <b>■</b> capital devuelto · a la derecha, deuda pendiente al cerrar el año</p><div id="hyears"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-cartera">
+ <div class="tots" id="tots"></div>
+ <div class="filt" id="filt"></div>
+ <div class="acts" style="margin-bottom:14px"><button type="button" id="csv">Descargar CSV</button><span class="note">Ordenadas por veredicto y margen de precio. Abrir carga la ficha para revisarla o editarla.</span></div>
+ <div class="list" id="list"></div>
+</section>
+
+<section class="view" id="v-criterios">
+ <p class="note" id="critnote"></p>
+ <div class="grid">
+  <div>
+   <fieldset><legend>Mandato de búsqueda: mínimos obligatorios</legend><div class="scroll"><table id="thr"></table></div>
+    <p class="hint">Si una ficha incumple cualquiera de estos mínimos, se descarta antes de visitarla. Si se arregla bajando el precio como mucho el % de negociación de Supuestos, queda en “Negociar”.</p></fieldset>
+   <fieldset><legend>Supuestos de cálculo</legend><div class="f" id="sup"></div></fieldset>
+   <fieldset><legend>Honorarios de Raúl</legend><div class="f" id="comb"></div>
+    <p class="hint">Fijos por operación, sin IVA, y 100 % a éxito: solo se cobran si la compra se firma ante notario.</p></fieldset>
+  </div>
+  <fieldset><legend>Referencias por barrio (orientativas)</legend>
+   <div class="scroll"><table id="bar"></table></div>
+   <p class="note">Precios medios aproximados de oferta en portales a finales de 2025. Actualizadlos con Idealista, Fotocasa o el Colegio de Registradores antes de fiaros del descuento.</p>
+  </fieldset>
+ </div>
+ <div class="acts"><button class="pri" type="button" id="gcrit">Guardar criterios</button><button type="button" id="rcrit">Restaurar valores por defecto</button></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<style>#login{position:fixed;inset:0;z-index:50;background:#f4f1ec;display:grid;place-items:center;padding:20px}#login[hidden],#salir[hidden]{display:none!important}#lform{max-width:380px;width:100%;background:#fff;border-radius:16px;padding:30px 26px;box-shadow:0 8px 34px rgba(19,36,46,.1);text-align:center;font-family:inherit}#lform h2{margin:8px 0 4px;font-size:24px;color:#13242e}#lform p{margin:0 0 16px;color:#4d5f68;font-size:15px}#lemail{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border:1px solid #c9d1d5;border-radius:10px;margin-bottom:10px}#lbtn{width:100%;font:inherit;font-weight:700;font-size:16px;padding:12px;border:0;border-radius:10px;background:#d6127e;color:#fff;cursor:pointer}#lbtn:disabled{opacity:.6}#lmsg{min-height:1.4em;margin:14px 0 0!important;font-size:14px!important}#salir{font:inherit;font-size:12px;border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:1px 8px;margin-left:6px;cursor:pointer}</style>
+<div id="login"><form id="lform"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><polyline points="10,25 32,9 54,25" fill="none" stroke="#d6127e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 31.5V50.5H21a9.5 9.5 0 0 0 0-19Z" fill="none" stroke="#13242e" stroke-width="5" stroke-linejoin="round"/><path d="M38 52V31.5h13M38 41.5h10" fill="none" stroke="#13242e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Investment DiFerrou</h2><p>Escribe tu email y te llegará un enlace para entrar.</p><input id="lemail" type="email" required autocomplete="email" placeholder="tu@email.com" aria-label="Email"><button id="lbtn">Enviarme el enlace</button><p id="lmsg" role="status">Comprobando sesión…</p></form></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+const DEF={ver:4,
+ mod:{
+  trad:{pMin:100000,pMax:160000,invMax:190000,bruta:7.8,brutaOpt:8.2,neta:6.2,cfPre:250,cfPost:150,coc:3.5,rt:10,desc:12,gestion:0,mant:5,vacio:5,red:50},
+  hab:{pMin:120000,pMax:175000,invMax:215000,bruta:10,brutaOpt:10,neta:7.2,cfPre:450,cfPost:200,coc:5.5,rt:12.5,desc:12,gestion:12,mant:7,vacio:8,red:0}},
+ sup:{itp:8,gastosEsc:2600,ltv:80,interes:2.8,plazo:20,irpf:37,amort:3,constr:60,tolAlq:15,negMax:10},
+ com:{fijo:3000,iva:21,tramos:[[7,3600,0],[8,4800,0]]},
+ barrios:[["Centro",3100,13],["Universidad",2800,12.5],["Romareda / Casablanca",2900,12],["Casco Histórico",2300,12],["Actur - Rey Fernando",2500,11.5],["Almozara",2150,11],["El Rabal",1950,10.5],["San José",1900,10.5],["Las Fuentes",1750,10.5],["Delicias",1750,10.5],["Torrero - La Paz",1850,10.5],["Oliver - Valdefierro",1600,9.5],["Miralbueno",2300,11],["Santa Isabel",1700,9.5],["Valdespartera / Rosales",2300,10.5],["Otro",2200,11]]
+};
+const MODN={trad:"Alquiler tradicional",hab:"Alquiler por habitaciones"};
+const KL={precio:["Precio de compra","precio de cierre dentro del rango objetivo"],inv:["Inversión total","llave en mano: precio, ITP, escritura, reforma, mobiliario y honorarios PSI"],bruta:["Rentabilidad bruta","renta anual / inversión total"],neta:["Rentabilidad neta","renta menos gastos / inversión total"],cfPre:["Cashflow antes de impuestos","renta − gastos − cuota de la hipoteca de estrés"],cfPost:["Cashflow después de impuestos","tras IRPF, entre los dos"],coc:["ROCE después de impuestos","cash-on-cash: cashflow tras IRPF / capital propio"],rt:["ROCE con amortización","(cashflow tras IRPF + deuda amortizada) / capital propio"],desc:["Descuento sobre mercado","precio €/m² frente al valor de mercado"]};
+const MKL=[["pMin","Precio compra mínimo (€)",1000],["pMax","Precio compra máximo (€)",1000],["invMax","Inversión total máxima (€)",1000],["bruta","Rentabilidad bruta mínima (%)",0.1],["neta","Rentabilidad neta mínima (%)",0.1],["cfPre","Cashflow antes de impuestos mínimo (€/mes)",10],["cfPost","Cashflow después de impuestos mínimo (€/mes)",10],["coc","ROCE después de impuestos mínimo (%)",0.1],["red","Reducción IRPF contratos nuevos (%)",5]];
+const SUPL={ltv:"Hipoteca de estrés: % financiado",interes:"Hipoteca de estrés: interés (%)",plazo:"Hipoteca de estrés: plazo (años)",itp:"ITP Aragón (%)",gastosEsc:"Gastos de escritura y registro (€)",irpf:"Tramo marginal IRPF (%)",amort:"Amortización deducible (%)",constr:"% construcción por defecto",tolAlq:"Tolerancia alquiler sobre barrio (%)",negMax:"Negociación máxima para “Negociar” (%)"};
+const COML={fijo:"Honorarios de Raúl (€, sin IVA)"};
+const FASES=["Nueva","En análisis","Visitada","Oferta enviada","Comprada","Descartada"];
+const FIELDS=["modo","titulo","barrio","direccion","m2","vm2","hab","banos","planta","estado","situacion","ascensor","enlace","fuente","contacto","pedido","oferta","notaria","registro","agencia","otros","reforma","mobiliario","constr","alquiler","redIrpf","suministros","gestion","comunidad","ibi","segHogar","segVida","segImpago","mantenimiento","vacantes","financia","ltv","interes","plazo","fase","notas"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>isFinite(n)?Math.round(n).toLocaleString("es-ES")+" €":"—";
+const pct=n=>isFinite(n)?n.toLocaleString("es-ES",{maximumFractionDigits:1})+" %":"—";
+const dec=n=>String(n).replace(".",",");
+const clone=o=>JSON.parse(JSON.stringify(o));
+const has=v=>v!==""&&v!=null;
+const merge=c=>{if(!c||c.ver!==4)return{...clone(DEF),barrios:c?.barrios?.length?c.barrios:clone(DEF.barrios)};
+ return{ver:4,mod:{trad:{...DEF.mod.trad,...(c.mod?.trad||{})},hab:{...DEF.mod.hab,...(c.mod?.hab||{})}},sup:{...DEF.sup,...(c.sup||{})},com:{...DEF.com,...(c.com||{}),tramos:c.com?.tramos||clone(DEF.com.tramos)},barrios:c.barrios?.length?c.barrios:clone(DEF.barrios)}};
+let crit=clone(DEF),opps=[],editId=null,db=null,canCrit=true,filtro="Activas";
+const modo=o=>o.modo==="hab"?"hab":"trad";
+
+function amort(deuda,i,np){const ys=[];let cap=deuda;const cu=deuda?(i?deuda*i/(1-(1+i)**-np):deuda/np):0;
+ for(let m=1;m<=np&&cap>0.005;m++){const int=cap*i,am=Math.min(cu-int,cap);cap-=am;const y=Math.ceil(m/12);if(!ys[y-1])ys[y-1]={y,int:0,cap:0,pend:0};ys[y-1].int+=int;ys[y-1].cap+=am;ys[y-1].pend=Math.max(cap,0)}
+ return{cuota:cu,ys}}
+function stressFin(c){return{ltv:c.sup.ltv,tasa:c.sup.interes,anos:c.sup.plazo}}
+function realFin(o,c){if(!o.financia)return{ltv:0,tasa:0,anos:c.sup.plazo};return{ltv:has(o.ltv)?+o.ltv:c.sup.ltv,tasa:has(o.interes)?+o.interes:c.sup.interes,anos:+o.plazo||c.sup.plazo}}
+function core(o,c,fee,fin,pOver){
+ const S=c.sup,M=c.mod[modo(o)],n=k=>+o[k]||0;
+ const precio=pOver??(n("oferta")||n("pedido"));
+ const feeIva=fee*(1+c.com.iva/100);
+ const itp=precio*S.itp/100;
+ const nrManual=has(o.notaria)||has(o.registro);
+ const notreg=nrManual?n("notaria")+n("registro"):S.gastosEsc;
+ const entrada=precio+itp+notreg+n("agencia")+n("otros")+feeIva;
+ const inv=entrada+n("reforma")+n("mobiliario");
+ const renta=n("alquiler")*12;
+ const gest=has(o.gestion)?n("gestion"):M.gestion;
+ const mant=has(o.mantenimiento)?n("mantenimiento"):renta*M.mant/100;
+ const vac=has(o.vacantes)?n("vacantes"):renta*M.vacio/100;
+ const seg=(n("segHogar")||n("seguro"))+n("segVida")+n("segImpago");
+ const opex=n("comunidad")*12+n("ibi")+seg+mant+vac+renta*gest/100+n("suministros")*12;
+ const noi=renta-opex;
+ const deuda=precio*fin.ltv/100;
+ const am=amort(deuda,fin.tasa/1200,Math.round(fin.anos*12));
+ const cuota=am.cuota,propios=inv-deuda;
+ const constr=(has(o.constr)?n("constr"):S.constr)/100;
+ const amortFis=S.amort/100*(constr*entrada+n("reforma"))+n("mobiliario")*0.10;
+ const int1=am.ys[0]?.int||0,cap1=am.ys[0]?.cap||0;
+ const red=has(o.redIrpf)?n("redIrpf"):M.red;const tax=b=>b>0?b*(1-red/100)*S.irpf/100:0;
+ const irpf1=tax(noi-int1-amortFis);
+ const cfA=noi-cuota*12-irpf1;
+ const libre=noi-tax(noi-amortFis);
+ const ref=c.barrios.find(b=>b[0]===o.barrio)||c.barrios[c.barrios.length-1];
+ const mkt=has(o.vm2)?n("vm2"):ref[1];
+ const m2=n("m2"),pm2=m2?precio/m2:NaN;
+ return{M,red,precio,fee,feeIva,itp,notreg,nrManual,entrada,inv,renta,gest,opex,noi,deuda,cuota,propios,ref,mkt,pm2,am,fin,amortFis,int1,cap1,irpf1,cfA,libre,
+  bruta:inv&&renta?renta/inv*100:NaN,neta:inv&&renta?noi/inv*100:NaN,cfPre:renta?(noi-cuota*12)/12:NaN,cfPost:renta?cfA/12:NaN,
+  coc:propios>0&&renta?cfA/propios*100:NaN,rt:propios>0&&renta?(cfA+cap1)/propios*100:NaN,
+  desc:m2?(1-pm2/mkt)*100:NaN,alqm2:m2?n("alquiler")/m2:NaN,intTot:am.ys.reduce((s,y)=>s+y.int,0)}}
+function checks(r){const M=r.M;
+ return[["precio",r.precio>=M.pMin&&r.precio<=M.pMax,eur(M.pMin)+" – "+eur(M.pMax)],["inv",r.inv<=M.invMax,"máx. "+eur(M.invMax)],
+ ["bruta",r.bruta>=M.bruta,"mín. "+pct(M.bruta)],["neta",r.neta>=M.neta,"mín. "+pct(M.neta)],
+ ["cfPre",r.cfPre>=M.cfPre,"mín. "+eur(M.cfPre)+"/mes"],["cfPost",r.cfPost>=M.cfPost,"mín. "+eur(M.cfPost)+"/mes"],
+ ["coc",r.coc>=M.coc,"mín. "+pct(M.coc)]]
+ .map(([k,ok,t])=>({k,ok,t,v:r[k],pend:!isFinite(r[k])}))}
+const passAll=cs=>cs.every(x=>x.pend||x.ok);
+function maxPrice(o,c,fee){const M=c.mod[modo(o)],f=stressFin(c),ok=p=>passAll(checks(core(o,c,fee,f,p)));
+ if(!ok(M.pMin))return NaN;if(ok(M.pMax))return M.pMax;let lo=M.pMin,hi=M.pMax;
+ for(let i=0;i<40;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m}return Math.floor(lo/100)*100}
+function calc(o,c=crit){
+ const C=c.com,S=c.sup,f=stressFin(c);
+ const r=core(o,c,C.fijo,f);
+ r.modo=modo(o);
+ r.chk=checks(r);r.nEval=r.chk.filter(x=>!x.pend).length;r.nOk=r.chk.filter(x=>!x.pend&&x.ok).length;
+ r.pMax=r.renta?maxPrice(o,c,r.fee):NaN;r.margen=isFinite(r.pMax)&&r.precio?(r.pMax-r.precio)/r.precio*100:-Infinity;
+ const rf=realFin(o,c);r.realDiff=rf.ltv!==f.ltv||rf.tasa!==f.tasa||rf.anos!==f.anos;r.real=r.realDiff?core(o,c,r.fee,rf):r;
+ const M=r.M;r.warns=[];
+ if(isFinite(r.alqm2)&&r.alqm2>r.ref[2]*(1+S.tolAlq/100)&&r.modo==="trad")r.warns.push("El alquiler ("+r.alqm2.toFixed(1).replace(".",",")+" €/m²) está muy por encima de la referencia del barrio ("+dec(r.ref[2])+" €/m²). Confírmalo con comparables.");
+ if(o.situacion==="Ocupado sin título")r.warns.push("Ocupado sin título: riesgo legal y plazos inciertos.");
+ if(r.modo==="hab"&&!has(o.redIrpf))r.warns.push("Por habitaciones: los contratos nuevos se calculan sin reducción en el IRPF (decreto de 2026). Si el piso viene con contratos en vigor que conservan la reducción, ponedla en la ficha.");
+ if(r.precio&&r.precio<M.pMin)r.warns.push("El precio está por debajo del rango objetivo ("+eur(M.pMin)+"): revisad calidad del edificio, zona y liquidez de reventa.");
+ const okAll=passAll(r.chk);
+ r.ver=!r.precio||!r.renta?["Faltan datos",""]:okAll?["Visitar","g"]:r.precio<M.pMin&&passAll(r.chk.filter(x=>x.k!=="precio"))?["Revisar","a"]:isFinite(r.pMax)&&r.pMax<r.precio&&(r.precio-r.pMax)/r.precio*100<=S.negMax?["Negociar","a"]:["Descartar","r"];
+ r.rank=(r.ver[1]==="g"?3e6:r.ver[1]==="a"?2e6:r.ver[1]==="r"?1e6:0)+(isFinite(r.margen)?r.margen*100:-9e5);
+ return r}
+function readForm(){const o={};for(const f of FIELDS){const e=$(f);o[f]=e.type==="checkbox"?e.checked:e.value.trim()}return o}
+function fillForm(o){for(const f of FIELDS){const e=$(f);if(e.type==="checkbox")e.checked=!!o[f];else e.value=o[f]??(f==="segHogar"?o.seguro??"":f==="modo"?"trad":"")}}
+function blank(){fillForm({modo:"trad",barrio:"Delicias",fase:"Nueva",estado:"Reforma ligera",situacion:"Libre",fuente:"Portal (Idealista, Fotocasa…)",financia:true});editId=null;$("editando").textContent="";refresh()}
+function fmtK(k,v){return k==="cfPre"||k==="cfPost"?eur(v)+"/mes":k==="precio"||k==="inv"?eur(v):pct(v)}
+function meter(x,r){const M=r.M,[lb,ds]=KL[x.k];
+ if(x.pend)return`<div class="met"><b>${lb}</b><span class="v">—</span><small>${ds} · ${x.t} · falta dato</small></div>`;
+ const s=x.ok?"g":"r",thr=x.k==="precio"?M.pMax:x.k==="inv"?M.invMax:M[x.k];
+ const w=x.k==="precio"||x.k==="inv"?Math.min(100,x.v/thr*70):Math.max(4,Math.min(100,x.v/Math.max(thr*1.6,1)*100));
+ 
+ return`<div class="met"><b>${lb}</b><span class="v ${s}">${x.ok?"✓":"✗"} ${fmtK(x.k,x.v)}</span><div class="bar ${s}"><i style="width:${w}%"></i></div><small>${ds} · ${x.t}</small></div>`}
+function negBox(r){if(!r.precio||!r.renta)return"";const M=r.M;
+ if(!isFinite(r.pMax))return`<div class="neg"><p>Precio máximo que cumple todo el mandato</p><strong>Ninguno</strong><p>Ni a ${eur(M.pMin)} (mínimo del rango) se cumplen los KPIs: el alquiler o los gastos no dan para este piso.</p></div>`;
+ const d=r.precio-r.pMax;
+ return`<div class="neg"><p>Precio máximo que cumple todo el mandato</p><strong>${eur(r.pMax)}</strong><p>${d>0?"Hay que negociar "+eur(d)+" ("+pct(-d/r.precio*100)+" sobre "+eur(r.precio)+").":"El precio actual cumple, con "+eur(-d)+" de margen"+(r.pMax===M.pMax?" (hasta el máximo del rango)":"")+"."}</p></div>`}
+function ownBox(r){if(!r.precio||!r.renta)return"";const R=r.real,h=v=>eur(v/2);
+ const fin=R.deuda?`hipoteca de ${eur(R.deuda)} (${pct(R.fin.ltv)}) al ${pct(R.fin.tasa)} a ${R.fin.anos} años`:"compra al contado";
+ return`<div class="own"><h3>Para Jorge y Pablo (50 % cada uno)</h3><p class="note" style="margin:0">${r.realDiff?"Con vuestra financiación real: ":"Con la hipoteca de referencia: "}${fin}</p><div class="kv">
+ <div><span>Capital propio cada uno</span><strong>${h(R.propios)}</strong></div>
+ <div><span>Cashflow tras IRPF, cada uno</span><strong>${h(R.cfA/12)}/mes</strong></div>
+ <div><span>Deuda amortizada año 1</span><strong>${eur(R.cap1)}</strong></div>
+ <div><span>IRPF año 1 (los dos)</span><strong>${eur(R.irpf1)}</strong></div>
+ <div><span>Renta neta al quedar pagado</span><strong>${eur(R.libre/12)}/mes</strong></div>
+ <div><span>…para cada uno</span><strong>${h(R.libre/12)}/mes</strong></div></div></div>`}
+function pig(ok){const b=ok?"#8fdcaa":"#f4a3a3",d=ok?"#2f9e5f":"#d03c3c",k="#13242e";
+ return`<svg class="pig" viewBox="0 0 120 104" role="img" aria-label="${ok?"Cerdito feliz: cobra los honorarios":"Cerdito triste: no cobra"}">
+ ${ok?`<circle cx="61" cy="11" r="9" fill="#f5c518" stroke="#b8860b" stroke-width="2"/><text x="61" y="15.5" text-anchor="middle" font-size="12" font-weight="800" fill="#8a5a00" font-family="Overpass,sans-serif">€</text>`:""}
+ <path d="M19 56q-12-2-9-12q3-7 9-2" fill="none" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/>
+ <rect x="31" y="76" width="11" height="17" rx="4" fill="${d}"/><rect x="47" y="78" width="11" height="17" rx="4" fill="${d}"/><rect x="67" y="78" width="11" height="17" rx="4" fill="${d}"/><rect x="82" y="76" width="11" height="17" rx="4" fill="${d}"/>
+ <ellipse cx="60" cy="56" rx="42" ry="31" fill="${b}" stroke="${d}" stroke-width="3"/>
+ <path d="M38 34l5-17 13 13z" fill="${d}"/><path d="M71 29l9-15 5 18z" fill="${d}"/>
+ <rect x="51" y="25" width="19" height="5" rx="2.5" fill="${d}"/>
+ <ellipse cx="98" cy="59" rx="12" ry="10" fill="${b}" stroke="${d}" stroke-width="3"/><circle cx="94" cy="59" r="2.2" fill="${d}"/><circle cx="102" cy="59" r="2.2" fill="${d}"/>
+ <circle cx="80" cy="45" r="4" fill="${k}"/>
+ ${ok?`<path d="M70 68q9 10 18 0" fill="none" stroke="${k}" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="58" r="4" fill="${d}" opacity=".35"/>`:`<path d="M72 38l12 3" stroke="${k}" stroke-width="2.5" stroke-linecap="round"/><path d="M71 76q9-9 18 0" fill="none" stroke="${k}" stroke-width="3" stroke-linecap="round"/><path d="M78 52q-3 6 0 8q3-2 0-8z" fill="#4aa3df"/>`}
+ </svg>`}
+function comBox(r){if(!r.precio||!r.renta)return"";const ok=r.ver[1]==="g";
+ const msg=ok?"Cumple los KPIs mínimos del mandato: si se firma ante notario, Raúl cobra":"No cumple los KPIs mínimos del mandato: así, Raúl no cobra";
+ const extra=!ok&&isFinite(r.pMax)&&r.pMax<r.precio?`<p>Si se cierra a ${eur(r.pMax)} o menos, cumpliría y cobraría.</p>`:"";
+ return`<div class="com ${ok?"g":"r"}">${pig(ok)}<div><p>${msg}</p><strong>${eur(r.fee)} + IVA</strong><p style="color:var(--mut)">Honorarios fijos, 100 % a éxito. Con IVA: ${eur(r.feeIva)}, ya sumado a la inversión total.</p>${extra}</div></div>`}
+function sheet(){const o=readForm(),r=calc(o);
+ $("lab-alq").textContent=r.modo==="hab"?"Ingresos de todas las habitaciones (€/mes)":"Alquiler (€/mes)";
+ $("gestion").placeholder="Vacío: "+dec(r.M.gestion)+" %";$("redIrpf").placeholder="Vacío: "+r.M.red+" %";
+ $("sheet").innerHTML=`<div class="score"><span class="num ${r.ver[1]}">${r.nOk}/${r.nEval}</span><div><div class="note">KPIs del mandato · ${MODN[r.modo]}</div><span class="stamp ${r.ver[1]}">${r.ver[0]}</span></div></div>${r.chk.map(x=>meter(x,r)).join("")}${negBox(r)}${ownBox(r)}${comBox(r)}
+ <div class="kv"><div><span>Precio de entrada</span><strong>${eur(r.entrada)}</strong></div><div><span>Inversión total</span><strong>${eur(r.inv)}</strong></div><div><span>Hipoteca de estrés</span><strong>${eur(r.deuda)}</strong></div><div><span>Cuota de estrés</span><strong>${eur(r.cuota)}/mes</strong></div><div><span>ITP</span><strong>${eur(r.itp)}</strong></div><div><span>Escritura y registro</span><strong>${eur(r.notreg)}</strong></div><div><span>Gastos anuales</span><strong>${eur(r.opex)}</strong></div><div><span>Amortización deducible</span><strong>${eur(r.amortFis)}/año</strong></div><div><span>Precio €/m² · mercado</span><strong>${isFinite(r.pm2)?eur(r.pm2):"—"} · ${eur(r.mkt)}</strong></div><div><span>Descuento sobre mercado</span><strong>${pct(r.desc)}</strong></div></div>
+ ${r.warns.map(w=>`<p class="warn">${esc(w)}</p>`).join("")}`;
+ $("m-v").textContent=r.ver[0];$("m-s").textContent=r.nOk+"/"+r.nEval+" KPIs"}
+function hipoteca(){const o=readForm(),r=calc(o).real;
+ if(!r.deuda){$("hres").innerHTML=`<h2 style="margin:0;font-size:20px">${esc(o.titulo||"Ficha actual")}</h2><p>Esta ficha va al contado. Marca “Con hipoteca” en la ficha para ver el cuadro de amortización.</p>`;$("hyears").innerHTML="";return}
+ $("hres").innerHTML=`<h2 style="margin:0 0 6px;font-size:20px">${esc(o.titulo||"Ficha actual")}</h2><div class="num" style="font-size:52px">${eur(r.cuota)}</div><p class="note" style="margin:0">cuota mensual · ${eur(r.deuda)} al ${pct(r.fin.tasa)} a ${r.fin.anos} años (${pct(r.fin.ltv)} del precio) · ${eur(r.cuota/2)} cada uno</p>
+ <div class="kv"><div><span>Intereses año 1</span><strong>${eur(r.int1)}</strong></div><div><span>Capital amortizado año 1</span><strong>${eur(r.cap1)}</strong></div><div><span>Intereses totales</span><strong>${eur(r.intTot)}</strong></div><div><span>Total a pagar</span><strong>${eur(r.deuda+r.intTot)}</strong></div></div><p class="hint">Cuadro con vuestra financiación real de la ficha (o la de referencia si la dejáis vacía). Los intereses se deducen en el IRPF del alquiler; la parte de capital no, pero es patrimonio que vais acumulando.</p>`;
+ const mx=Math.max(...r.am.ys.map(y=>y.int+y.cap));
+ $("hyears").innerHTML=r.am.ys.map(y=>`<div class="yb"><span>Año ${y.y}</span><span class="t" style="width:${(y.int+y.cap)/mx*100}%"><b style="width:${y.int/(y.int+y.cap)*100}%"></b><i style="flex:1"></i></span><span class="n" style="text-align:right">${eur(y.pend)}</span></div>`).join("")}
+function refresh(){sheet();if($("v-hipoteca").classList.contains("on"))hipoteca()}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
+function resumen(o){const r=calc(o),fail=r.chk.filter(x=>!x.pend&&!x.ok).map(x=>KL[x.k][0].toLowerCase());
+ return[`${o.titulo||"Sin título"} (${o.barrio}) · ${MODN[r.modo]}`,`${r.ver[0]} · ${r.nOk}/${r.nEval} KPIs del mandato`+(fail.length?" (no cumple: "+fail.join(", ")+")":""),`Precio ${eur(r.precio)} · ${o.m2||"?"} m² · ${o.hab||"?"} hab. · descuento ${pct(r.desc)}`,`Inversión total ${eur(r.inv)} · capital propio ${eur(r.propios/2)} cada uno`,`Ingresos ${eur(+o.alquiler)}/mes · bruta ${pct(r.bruta)} · neta ${pct(r.neta)}`,`Cashflow ${eur(r.cfPre)}/mes antes de impuestos · ${eur(r.cfPost)}/mes después`,`ROCE después de impuestos ${pct(r.coc)}`,isFinite(r.pMax)?`Precio máximo que cumple el mandato ${eur(r.pMax)}`:"Ningún precio del rango cumple el mandato",`Honorarios PSI ${eur(r.fee)} + IVA (a éxito)`,o.enlace||"",o.notas?"Notas: "+o.notas:""].filter(Boolean).join("\n")}
+function informe(o){const r=calc(o),R=r.real,logo=document.querySelector(".brand svg").outerHTML.replace('aria-hidden="true"','width="56" height="56"');
+ const row=(a,b)=>`<tr><td>${a}</td><td style="text-align:right">${b}</td></tr>`;
+ return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe ${esc(o.titulo)}</title><style>body{font:15px/1.5 Arial,sans-serif;color:#13242e;max-width:760px;margin:32px auto;padding:0 20px}header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #a8551b;padding-bottom:12px}h1{margin:0;font-size:26px}h2{font-size:17px;margin:22px 0 6px}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ddd}.big{font-size:44px;font-weight:800}.g{color:#0f7b45}.a{color:#b26b00}.r{color:#c0262d}.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}small{color:#4d5f68}</style></head><body>
+ <header>${logo}<div><h1>${esc(o.titulo||"Ficha")}</h1><small>Investment DiFerrou · ${MODN[r.modo]} · ${esc(o.barrio)}${o.direccion?" · "+esc(o.direccion):""} · ${new Date().toLocaleDateString("es-ES")}</small></div></header>
+ <p><span class="big ${r.ver[1]}">${r.nOk}/${r.nEval}</span> <b class="${r.ver[1]}">${r.ver[0]}</b> · KPIs del mandato</p>
+ <h2>Mandato de búsqueda</h2><table>${r.chk.map(x=>row(KL[x.k][0]+" <small>("+x.t+")</small>",x.pend?"—":`<b class="${x.ok?"g":"r"}">${x.ok?"✓":"✗"} ${fmtK(x.k,x.v)}</b>`)).join("")}${row("Precio máximo que cumple el mandato",isFinite(r.pMax)?eur(r.pMax):"Ninguno")}</table>
+ <div class="cols"><div><h2>Compra</h2><table>${row("Precio",eur(r.precio))}${row("ITP",eur(r.itp))}${row("Escritura y registro",eur(r.notreg))}${row("Agencia y otros",eur((+o.agencia||0)+(+o.otros||0)))}${row("Honorarios PSI (IVA incl.)",eur(r.feeIva))}${row("Reforma y mobiliario",eur((+o.reforma||0)+(+o.mobiliario||0)))}${row("<b>Inversión total</b>","<b>"+eur(r.inv)+"</b>")}${row("Hipoteca de estrés",eur(r.deuda)+" al "+pct(r.fin.tasa))}${row("Capital propio",eur(r.propios)+" ("+eur(r.propios/2)+" c/u)")}</table></div>
+ <div><h2>Para Jorge y Pablo${r.realDiff?" (financiación real)":""}</h2><table>${row("Ingresos",eur(+o.alquiler||0)+"/mes")}${row("Gastos anuales",eur(R.opex))}${row("Cuota",eur(R.cuota)+"/mes")}${row("IRPF año 1",eur(R.irpf1))}${row("Cashflow tras IRPF",eur(R.cfA/12)+"/mes")}${row("…cada uno",eur(R.cfA/24)+"/mes")}${row("Deuda amortizada año 1",eur(R.cap1))}${row("Renta neta al quedar pagado",eur(R.libre/12)+"/mes")}</table></div></div>
+ ${r.warns.length?"<h2>Avisos</h2><ul>"+r.warns.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ul>":""}${o.notas?"<h2>Notas del PSI</h2><p>"+esc(o.notas)+"</p>":""}${o.enlace?"<p><small>Anuncio: "+esc(o.enlace)+"</small></p>":""}
+ <p><small>Cálculo orientativo con IRPF al ${crit.sup.irpf} % y reducción del ${r.red} % por alquiler de vivienda. Validar con el asesor fiscal. Abre este archivo en el navegador y usa Imprimir → Guardar como PDF.</small></p></body></html>`}
+async function saveFile(filename,data){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8"}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true}catch(e){toast("No se pudo descargar");return false}}
+
+const LS="diferrou-v1";
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||"{}");if(d.crit)crit=merge(d.crit);opps=d.opps||[]}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({crit,opps}))}catch(e){}}
+async function saveOpp(o){o.upd=Date.now();if(!o.id)o.id="o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ if(sb){const{error}=await sb.from("opps").upsert({id:o.id,data:o,updated_by:email,updated_at:new Date().toISOString()});if(error)throw error}const i=opps.findIndex(x=>x.id===o.id);i<0?opps.push(o):opps[i]=o;if(!sb)lsSave();cartera();return o.id}
+async function delOpp(id){if(sb){const{error}=await sb.from("opps").delete().eq("id",id);if(error)throw error}opps=opps.filter(x=>x.id!==id);if(!sb)lsSave();cartera()}
+
+function cartera(){const ord=opps.map(o=>({o,r:calc(o)})).sort((a,b)=>b.r.rank-a.r.rank);
+ const act=ord.filter(x=>!["Comprada","Descartada"].includes(x.o.fase)),comp=ord.filter(x=>x.o.fase==="Comprada");
+ $("tots").innerHTML=`<div><span class="note">Fichas activas</span><strong>${act.length}</strong></div><div><span class="note">Cumplen el mandato</span><strong class="g">${act.filter(x=>x.r.ver[1]==="g").length}</strong></div><div><span class="note">Para negociar o revisar</span><strong class="a">${act.filter(x=>x.r.ver[1]==="a").length}</strong></div><div><span class="note">Capital propio activo (c/u)</span><strong>${eur(act.reduce((s,x)=>s+x.r.real.propios,0)/2)}</strong></div><div><span class="note">Compradas · renta al quedar pagadas</span><strong>${comp.length} · ${eur(comp.reduce((s,x)=>s+x.r.real.libre,0)/12)}/mes</strong></div><div><span class="note">Honorarios Raúl (compradas)</span><strong>${eur(comp.reduce((s,x)=>s+x.r.fee,0))}</strong></div>`;
+ $("filt").innerHTML=["Activas","Todas",...FASES].map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===filtro}">${f}</button>`).join("");
+ const vis=filtro==="Todas"?ord:filtro==="Activas"?act:ord.filter(x=>x.o.fase===filtro);
+ $("list").innerHTML=vis.length?vis.map(({o,r})=>`<article class="opp"><span class="sc ${r.ver[1]}">${r.nOk}/${r.nEval}</span><div><h3>${esc(o.titulo||"Sin título")}</h3><p><b class="${r.ver[1]}">${r.ver[0]}</b> · ${r.modo==="hab"?"Habitaciones":"Tradicional"} · ${esc(o.barrio)} · ${eur(r.precio)} · bruta ${pct(r.bruta)} · neta ${pct(r.neta)} · ${eur(r.cfPost)}/mes tras IRPF${isFinite(r.pMax)?" · máx. "+eur(r.pMax):""}</p></div><div class="acts"><span class="pill">${esc(o.fase||"Nueva")}</span><button type="button" data-open="${esc(o.id)}">Abrir</button><button type="button" data-del="${esc(o.id)}">Borrar</button></div></article>`).join(""):`<div class="empty">No hay fichas en esta vista. Raúl las crea desde “Ficha”.</div>`}
+
+function criterios(){
+ $("thr").innerHTML=`<tr><th>KPI</th><th>Tradicional</th><th>Habitaciones</th></tr>`+MKL.map(([k,l,st])=>`<tr><td>${l}</td>${["trad","hab"].map(m=>`<td><input type="number" step="${st}" data-m="${m}" data-k="${k}" value="${crit.mod[m][k]}" aria-label="${l} · ${MODN[m]}"></td>`).join("")}</tr>`).join("");
+ $("sup").innerHTML=Object.keys(SUPL).map(k=>`<label>${SUPL[k]}<input type="number" step="0.1" data-s="${k}" value="${crit.sup[k]}"></label>`).join("");
+ $("comb").innerHTML=Object.keys(COML).map(k=>`<label>${COML[k]}<input type="number" step="1" data-c="${k}" value="${crit.com[k]}"></label>`).join("");
+ $("bar").innerHTML=`<tr><th>Barrio</th><th>Venta €/m²</th><th>Alquiler €/m²/mes</th><th class="n">Bruta s/ precio</th></tr>`+crit.barrios.map((b,i)=>`<tr><td>${esc(b[0])}</td><td><input type="number" data-b="${i}" data-i="1" value="${b[1]}"></td><td><input type="number" step="0.1" data-b="${i}" data-i="2" value="${b[2]}"></td><td class="n">${pct(b[2]*12/b[1]*100)}</td></tr>`).join("");
+ const keep=$("barrio").value;$("barrio").innerHTML=crit.barrios.map(b=>`<option>${esc(b[0])}</option>`).join("");if(keep)$("barrio").value=keep;
+ $("ltv").placeholder="Referencia: "+crit.sup.ltv+" %";$("interes").placeholder="Referencia: "+dec(crit.sup.interes)+" %";$("plazo").placeholder="Referencia: "+crit.sup.plazo;$("constr").placeholder="Vacío: "+crit.sup.constr+" %";
+ $("h-compra").firstChild.textContent="El ITP y los honorarios de Raúl se calculan solos. Si dejas notaría y registro vacíos se usan "+eur(crit.sup.gastosEsc)+" para todos los gastos de escritura y registro. El % de construcción sale del recibo del IBI (valor de construcción / valor catastral) y fija la amortización deducible.";
+ $("h-fin").textContent="Los KPIs del mandato se calculan siempre con la hipoteca de estrés ("+crit.sup.ltv+" % de la compra a "+crit.sup.plazo+" años al "+dec(crit.sup.interes)+" %). Aquí podéis poner la oferta real del banco para ver vuestros números en “Para Jorge y Pablo” y en Hipoteca. Vacío: la de referencia.";
+ $("critnote").textContent=canCrit?"Estos criterios son el mandato de búsqueda de Raúl: filtran todas las fichas y fijan sus honorarios. Los cambios se ven al momento.":"Solo el propietario o un editor puede cambiar los criterios.";
+ for(const b of ["gcrit","rcrit"])$(b).disabled=!canCrit;
+ document.querySelectorAll("#v-criterios input").forEach(e=>e.disabled=!canCrit)}
+function readCrit(){const c=clone(crit);
+ document.querySelectorAll("[data-m]").forEach(e=>c.mod[e.dataset.m][e.dataset.k]=+e.value);
+ document.querySelectorAll("[data-s]").forEach(e=>c.sup[e.dataset.s]=+e.value);
+ document.querySelectorAll("[data-c]").forEach(e=>c.com[e.dataset.c]=+e.value);
+ document.querySelectorAll("[data-b]").forEach(e=>c.barrios[+e.dataset.b][+e.dataset.i]=+e.value);return c}
+async function saveCrit(c){crit=c;if(sb){const{error}=await sb.from("config").upsert({id:"criterios",v:JSON.stringify(c),updated_at:new Date().toISOString()});if(error)throw error}else lsSave();criterios();refresh();cartera();toast("Criterios guardados")}
+
+const VIEWS=["nueva","hipoteca","cartera","criterios"];
+function route(){const h=(location.hash||"#nueva").slice(1),v=VIEWS.includes(h)?h:"nueva";
+ for(const k of VIEWS){$("v-"+k).classList.toggle("on",k===v);if(k===v)$("t-"+k).setAttribute("aria-current","page");else $("t-"+k).removeAttribute("aria-current")}
+ if(v==="hipoteca")hipoteca()}
+addEventListener("hashchange",route);
+
+$("fase").innerHTML=FASES.map(f=>`<option>${f}</option>`).join("");
+$("frm").addEventListener("input",sheet);
+$("frm").addEventListener("submit",async e=>{e.preventDefault();const o=readForm();if(editId)o.id=editId;
+ o.alta=opps.find(x=>x.id===editId)?.alta||new Date().toLocaleDateString("es-ES");
+ try{editId=await saveOpp(o);$("editando").textContent="Editando ficha guardada";toast("Ficha guardada en la cartera")}catch(err){toast("No se pudo guardar: "+(err?.code||"error"))}});
+$("limpiar").onclick=blank;
+$("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(resumen(readForm()));toast("Resumen copiado para WhatsApp o email")}catch(e){toast("El navegador no permite copiar aquí")}};
+$("informe").onclick=async()=>{const o=readForm();if(await saveFile("informe-"+(o.titulo||"ficha").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)+".html",informe(o)))toast("Informe descargado: ábrelo y guárdalo como PDF")};
+$("filt").onclick=e=>{const f=e.target.closest("[data-f]");if(f){filtro=f.dataset.f;cartera()}};
+$("list").onclick=async e=>{const op=e.target.closest("[data-open]"),dl=e.target.closest("[data-del]");
+ if(op){const o=opps.find(x=>x.id===op.dataset.open);if(o){fillForm(o);editId=o.id;$("editando").textContent="Editando ficha guardada";sheet();location.hash="nueva"}}
+ if(dl){if(dl.dataset.sure){await delOpp(dl.dataset.del).then(()=>toast("Ficha borrada"),()=>toast("No se pudo borrar"))}else{dl.dataset.sure=1;dl.textContent="¿Seguro?";setTimeout(()=>{if(dl.isConnected){delete dl.dataset.sure;dl.textContent="Borrar"}},3000)}}};
+$("gcrit").onclick=()=>saveCrit(readCrit()).catch(()=>toast("No se pudo guardar"));
+$("rcrit").onclick=()=>saveCrit(clone(DEF)).catch(()=>toast("No se pudo guardar"));
+$("csv").onclick=()=>{const cols=["modo","titulo","barrio","fase","m2","hab","pedido","oferta","reforma","alquiler"];
+ const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',f2=v=>isFinite(v)?v.toFixed(2).replace(".",","):"";
+ const rows=opps.map(o=>{const r=calc(o);return[...cols.map(c=>o[c]),Math.round(r.inv),Math.round(r.propios),f2(r.bruta),f2(r.neta),Math.round(r.cfPre),Math.round(r.cfPost),f2(r.coc),f2(r.rt),f2(r.desc),Math.round(r.pMax)||"",Math.round(r.fee),r.nOk+"/"+r.nEval,r.ver[0]].map(q).join(";")});
+ saveFile("diferrou-cartera.csv","﻿"+[[...cols,"inversion_total","capital_propio","bruta","neta","cashflow_pre_mes","cashflow_post_mes","roce","roce_amort","descuento","precio_max_mandato","honorarios_psi","kpis","veredicto"].map(q).join(";"),...rows].join("\n"))};
+
+criterios();blank();
+fillForm({modo:"trad",titulo:"Ejemplo: 3 hab. con ascensor en Delicias",barrio:"Delicias",m2:82,vm2:"",hab:3,banos:1,planta:"3º",estado:"Reforma ligera",situacion:"Libre",ascensor:true,fuente:"Portal (Idealista, Fotocasa…)",pedido:125000,oferta:112000,notaria:"",registro:"",agencia:0,otros:0,reforma:10000,mobiliario:3500,constr:"",alquiler:980,suministros:"",gestion:"",comunidad:40,ibi:300,segHogar:150,segVida:150,segImpago:250,financia:true,ltv:"",interes:"",plazo:"",fase:"Nueva",notas:"Ficha de ejemplo con datos ficticios. Pulsa Ficha nueva para empezar."});
+$("editando").textContent="Ejemplo con datos ficticios";sheet();cartera();route();
+// ---- Supabase: login por email y cartera compartida ----
+const SB_URL="https://dooeanvzrnoxxqpmfqqx.supabase.co",SB_KEY="sb_publishable_QABsxt29lNjIZUi1LOtGpQ_Yz9Fpewf";
+let sb=null,email="",canal=null,dentro=false;
+function verLogin(msg){$("login").hidden=false;$("lmsg").textContent=msg||"";$("salir").hidden=true}
+async function cargar(){const[a,b]=await Promise.all([sb.from("opps").select("id,data"),sb.from("config").select("v").eq("id","criterios").maybeSingle()]);
+ if(a.error)throw a.error;opps=a.data.map(x=>({...x.data,id:x.id}));
+ if(b.data){try{crit=merge(JSON.parse(b.data.v))}catch(e){}}criterios();refresh();cartera()}
+async function entrar(s){email=s.user.email||"";
+ const m=await sb.from("miembros").select("nombre,admin").maybeSingle();
+ if(m.error||!m.data){dentro=false;await sb.auth.signOut();verLogin("El email "+email+" no está autorizado. Pide a Jorge o a Pablo que lo den de alta.");return}
+ canCrit=!!m.data.admin;$("login").hidden=true;$("salir").hidden=false;
+ try{await cargar();$("sync").textContent="Cartera compartida · "+m.data.nombre}catch(e){$("sync").textContent="No se pudo cargar la cartera"}
+ if(!canal)canal=sb.channel("cartera")
+  .on("postgres_changes",{event:"*",schema:"public",table:"opps"},p=>{if(p.eventType==="DELETE")opps=opps.filter(x=>x.id!==p.old.id);else{const o={...p.new.data,id:p.new.id},i=opps.findIndex(x=>x.id===o.id);i<0?opps.push(o):opps[i]=o}cartera()})
+  .on("postgres_changes",{event:"*",schema:"public",table:"config"},p=>{if(p.new&&p.new.v){try{crit=merge(JSON.parse(p.new.v));criterios();refresh();cartera()}catch(e){}}})
+  .subscribe()}
+if(!window.supabase){$("sync").textContent="Sin conexión";verLogin("No se pudo conectar. Revisa internet y recarga la página.")}
+else{sb=window.supabase.createClient(SB_URL,SB_KEY);
+ sb.auth.onAuthStateChange((ev,s)=>{if(s&&!dentro){dentro=true;setTimeout(()=>entrar(s),0)}else if(!s&&ev!=="SIGNED_OUT")verLogin()});
+ sb.auth.getSession().then(({data})=>{if(!data.session)verLogin()});
+ $("lform").onsubmit=async e=>{e.preventDefault();const em=$("lemail").value.trim();if(!em)return;$("lbtn").disabled=true;$("lmsg").textContent="Enviando…";
+  const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});$("lbtn").disabled=false;
+  $("lmsg").textContent=error?"No se pudo enviar: "+error.message:"Listo. Abre el enlace que te ha llegado a "+em+" desde este mismo móvil u ordenador."};
+ $("salir").onclick=async()=>{await sb.auth.signOut();location.reload()};
+ addEventListener("visibilitychange",()=>{if(!document.hidden&&dentro&&$("login").hidden)cargar().catch(()=>{})})}
+}
+</script>
+</body>
+</html>
